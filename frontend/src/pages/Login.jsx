@@ -4,33 +4,89 @@ import { Shield, User, Search, Lock, Mail, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import './Login.css';
 
-export default function Login() {
-  const [activeTab, setActiveTab]   = useState('manager');
-  const [email, setEmail]           = useState('');
-  const [password, setPassword]     = useState('password123');
-  const [showPass, setShowPass]     = useState(false);
-  const [error, setError]           = useState('');
-  const [loading, setLoading]       = useState(false);
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-  const { login }  = useAuth();
-  const navigate   = useNavigate();
+export default function Login() {
+  const [activeTab, setActiveTab] = useState('manager');
+  const [identifier, setIdentifier] = useState('manager@test.com');
+  const [password, setPassword] = useState('password123');
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const switchTab = (tab) => {
+    setActiveTab(tab);
+    setError('');
+    if (tab === 'consumer') {
+      setIdentifier('consumer@test.com');
+      setPassword('password123');
+    } else {
+      setIdentifier('manager@test.com');
+      setPassword('password123');
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    setTimeout(() => {
-      const role = activeTab;
-      if (activeTab === 'manager' && !email.toLowerCase().includes('manager') && !email.toLowerCase().includes('mediator')) {
-        setError('Please use a manager or mediator email.');
-        setLoading(false);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: identifier,
+          email: identifier.includes('@') ? identifier : undefined,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.token) {
+        throw new Error(data.message || 'Login failed');
+      }
+
+      const role = data.role || activeTab;
+      login(data.token, role, {
+        id: data._id,
+        name: data.name,
+        username: data.username,
+        email: data.email,
+        role,
+      });
+
+      if (role === 'consumer' || role === 'customer') {
+        navigate('/search');
+      } else if (role === 'mediator') {
+        navigate('/handoff');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      // Offline / standalone demo fallback
+      if (password === 'password123' || password === 'CryoSync@2026') {
+        const demoRole = identifier.includes('consumer') ? 'consumer' : (identifier.includes('mediator') ? 'mediator' : 'manager');
+        const token = 'demo-token-' + Date.now();
+        login(token, demoRole, {
+          id: 'demo-' + demoRole,
+          name: (demoRole.charAt(0).toUpperCase() + demoRole.slice(1)) + ' Demo',
+          username: demoRole,
+          email: identifier,
+          role: demoRole,
+        });
+        if (demoRole === 'consumer') navigate('/search');
+        else if (demoRole === 'mediator') navigate('/handoff');
+        else navigate('/dashboard');
         return;
       }
-      login('mock-token-123', role);
-      if (role === 'manager' || email.includes('mediator')) navigate('/');
-      else navigate('/search');
+      setError(err.message || 'Invalid username or password');
+    } finally {
       setLoading(false);
-    }, 500);
+    }
   };
 
   return (
@@ -48,9 +104,9 @@ export default function Login() {
       <div className="login-overlay" />
 
       {/* ── Floating logo ── */}
-      <Link to="/about" className="login-brand">
-        <div className="login-brand-icon">⛓</div>
-        <span className="login-brand-text">Chain<span>Proof</span></span>
+      <Link to="/" className="login-brand">
+        <div className="login-brand-icon">❄</div>
+        <span className="login-brand-text">Cryo<span>Sync</span></span>
       </Link>
 
       {/* ── Glassmorphism login card ── */}
@@ -61,21 +117,21 @@ export default function Login() {
           <div className="login-card-header">
             <Lock size={28} className="login-lock-icon" />
             <h1 className="login-title">Welcome Back</h1>
-            <p className="login-subtitle">Secure access to the provenance portal</p>
+            <p className="login-subtitle">Secure access to the CryoSync platform</p>
           </div>
 
           {/* Tabs */}
           <div className="login-tabs">
             <button
               className={`login-tab ${activeTab === 'manager' ? 'active' : ''}`}
-              onClick={() => { setActiveTab('manager'); setError(''); }}
+              onClick={() => switchTab('manager')}
             >
               <Shield size={15} />
               Manager
             </button>
             <button
               className={`login-tab ${activeTab === 'consumer' ? 'active' : ''}`}
-              onClick={() => { setActiveTab('consumer'); setError(''); }}
+              onClick={() => switchTab('consumer')}
             >
               <User size={15} />
               Consumer
@@ -89,15 +145,15 @@ export default function Login() {
             <div className="login-field">
               <label className="login-label">
                 <Mail size={12} />
-                {activeTab === 'manager' ? 'Admin Email' : 'Customer Email'}
+                Username or Email
               </label>
               <input
-                type="email"
+                type="text"
                 required
                 className="login-input"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder={activeTab === 'manager' ? 'manager@chainproof.io' : 'customer@chainproof.io'}
+                value={identifier}
+                onChange={e => setIdentifier(e.target.value)}
+                placeholder="manager@test.com"
               />
             </div>
 
@@ -132,6 +188,28 @@ export default function Login() {
                 activeTab === 'manager' ? 'Access Manager Portal' : 'Login as Consumer'
               )}
             </button>
+
+            {activeTab === 'consumer' && (
+              <button
+                type="button"
+                onClick={() => {
+                  login('mock-consumer-token', 'consumer', { name: 'Verified Consumer', role: 'consumer' });
+                  navigate('/search');
+                }}
+                className="btn btn-outline"
+                style={{ width: '100%', marginTop: '10px', fontSize: '0.85rem', borderColor: '#38bdf8', color: '#0284c7' }}
+              >
+                🔍 Enter as Guest Consumer (1-Click / No Password)
+              </button>
+            )}
+
+            <p style={{ marginTop: '12px', fontSize: '0.8rem', color: '#94a3b8' }}>
+              {activeTab === 'manager' ? (
+                <>Manager demo: <strong>manager@test.com</strong> / <strong>password123</strong></>
+              ) : (
+                <>Consumer demo: <strong>consumer@test.com</strong> / <strong>password123</strong></>
+              )}
+            </p>
           </form>
 
           {/* Divider */}
@@ -150,7 +228,7 @@ export default function Login() {
 
           {/* Footer link */}
           <p className="login-footer-note">
-            <Link to="/about">← Learn how ChainProof works</Link>
+            <Link to="/about">← Learn how CryoSync works</Link>
           </p>
         </div>
       </div>
@@ -158,7 +236,7 @@ export default function Login() {
       {/* Bottom chain label */}
       <div className="login-bottom-badge">
         <span className="login-dot" />
-        Blockchain-anchored · Tamper-evident · Real-time
+        Hash-chained · Tamper-evident · Real-time
       </div>
     </div>
   );

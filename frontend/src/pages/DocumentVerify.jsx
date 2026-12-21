@@ -31,7 +31,7 @@ export default function DocumentVerify() {
     <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto' }}>
       <h1 style={{ marginBottom: '24px' }}>Verify Document Integrity</h1>
       <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
-        Upload a document to verify its cryptographic hash against the locked blockchain record.
+        Upload a document to verify its cryptographic hash against the hash stored in the custody record.
       </p>
 
       <form onSubmit={handleVerify} className="glass-card" style={{ marginBottom: '24px' }}>

@@ -3,7 +3,13 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, FileText, AlertTriangle, Brain, ShieldCheck, MapPin, Thermometer, User, Hash, Clock } from 'lucide-react';
 import { fetchShipmentDetails, confirmDelivery } from '../api/api';
 
-import { verifyShipmentOnChain } from '../api/blockchain';
+import CryoSyncPanel from '../components/CryoSyncPanel';
+import CustodyChainPanel from '../components/CustodyChainPanel';
+import EnoseScanPanel from '../components/EnoseScanPanel';
+import LiveRouteMap from '../components/LiveRouteMap';
+import ConsumerReallocationNotice from '../components/ConsumerReallocationNotice';
+import AuditCertificateModal from '../components/AuditCertificateModal';
+import RerouteModal from '../components/RerouteModal';
 
 export default function ShipmentDetails() {
   const { id } = useParams();
@@ -11,26 +17,22 @@ export default function ShipmentDetails() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const [blockchainProof, setBlockchainProof] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [showAuditCert, setShowAuditCert] = useState(false);
+  const [showRerouteModal, setShowRerouteModal] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       try {
         const result = await fetchShipmentDetails(id);
         setData(result);
-        
-        // 2. Cross-verify with Blockchain
-        if (result && result.shipment) {
-          const proof = await verifyShipmentOnChain(result.shipment.shipmentId);
-          setBlockchainProof(proof);
-        }
       } catch (e) {
         console.error("Verification error:", e);
       }
       setLoading(false);
     };
     load();
-  }, [id]);
+  }, [id, reloadKey]);
 
   if (loading) return <div style={{ textAlign: 'center', padding: '50px' }}>Loading Shipment Truth Trail...</div>;
   if (!data) return <div style={{ textAlign: 'center', padding: '50px' }}>Shipment Not Found</div>;
@@ -40,24 +42,51 @@ export default function ShipmentDetails() {
   return (
     <div className="animate-fade-in" style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '100px' }}>
       
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '32px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
         <button onClick={() => navigate(-1)} className="btn btn-outline">
           <ArrowLeft size={16} /> Back
         </button>
-        {blockchainProof?.exists && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-green)', fontWeight: '700' }}>
-            <ShieldCheck size={20} /> 
-            Blockchain Verified
-          </div>
-        )}
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            onClick={() => setShowAuditCert(true)}
+            className="btn btn-outline"
+            style={{ fontSize: '0.82rem', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}
+          >
+            <FileText size={15} /> HACCP Audit Certificate
+          </button>
+          {!shipment.isRerouted && (shipment.status === 'red' || shipment.currentTemperature > shipment.temperatureThreshold) && (
+            <button
+              onClick={() => setShowRerouteModal(true)}
+              className="btn btn-primary"
+              style={{ fontSize: '0.82rem', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 800 }}
+            >
+              🚨 Emergency Reroute
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* 🛡️ Reallocation Notice if Consignment was Diverted */}
+      {shipment.isRerouted && (
+        <ConsumerReallocationNotice
+          shipment={shipment}
+          onAcknowledged={() => setReloadKey(k => k + 1)}
+          onSelectReplacement={(repId) => navigate(`/shipment/${repId}`)}
+        />
+      )}
 
       {/* Header Info */}
       <div className="glass-card" style={{ marginBottom: '32px', borderTop: `6px solid var(--color-${shipment.status === 'green' ? 'success' : (shipment.status === 'amber' ? 'warning' : 'danger')})` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '20px' }}>
           <div>
             <h1 style={{ fontSize: '2.5rem', fontWeight: '800', letterSpacing: '-1px' }}>{shipment.shipmentId}</h1>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>{shipment.goodsType} · {shipment.producerName}</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
+            {shipment.goodsType === 'leafy_greens' ? '🥬' : shipment.goodsType === 'dairy' ? '🥛' : shipment.goodsType === 'soft_fruit' ? '🍅' : '📦'}{' '}
+            {shipment.goodsType?.replace('_', ' ')} · {shipment.producerName}
+          </p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+            ⚡ CryoSync RF+GB Ensemble · R² 0.996 · AUC 0.9999
+          </p>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ 
@@ -67,7 +96,7 @@ export default function ShipmentDetails() {
             }}>
               {shipment.status.toUpperCase()}
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px' }}>Blockchain ID: {shipment.shipmentId.split('-')[1] || '0x442'}</p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px' }}>Shipment ID: {shipment.shipmentId}</p>
           </div>
         </div>
 
@@ -108,6 +137,18 @@ export default function ShipmentDetails() {
           </div>
         </div>
       </div>
+
+      {/* Live Route & Multi-Stop Checkpoint Map */}
+      <div style={{ marginBottom: '32px' }}>
+        <h2 style={{ fontSize: '1.3rem', fontWeight: '800', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <MapPin size={20} color="var(--color-accent)" /> Live Highway Route & Multi-Stop Checkpoints
+        </h2>
+        <LiveRouteMap shipment={shipment} height="400px" />
+      </div>
+
+      <CryoSyncPanel shipment={shipment} onChanged={() => setReloadKey((k) => k + 1)} />
+      <EnoseScanPanel shipmentId={shipment.shipmentId} onScanned={() => setReloadKey((k) => k + 1)} />
+      <CustodyChainPanel shipmentId={shipment.shipmentId} refreshKey={reloadKey} />
 
       <h2 style={{ fontSize: '1.5rem', fontWeight: '800', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
         ⛓ Truth Trail <span style={{ fontSize: '0.9rem', fontWeight: '400', color: 'var(--text-muted)' }}>({handoffs.length} entries locked)</span>
@@ -176,10 +217,10 @@ export default function ShipmentDetails() {
               className="btn btn-primary" 
               style={{ padding: '12px 32px' }}
               onClick={async () => {
-                if (window.confirm("Confirm receipt and quality check? This will lock the truth trail on the blockchain.")) {
+                if (window.confirm("Confirm receipt and quality check? This will seal the custody chain.")) {
                   const res = await confirmDelivery(shipment.shipmentId);
                   if (res.success) {
-                    alert("Delivery Confirmed! Blockchain record updated.");
+                    alert("Delivery confirmed. The custody chain is sealed.");
                     window.location.reload();
                   } else {
                     alert(res.message);
@@ -196,11 +237,24 @@ export default function ShipmentDetails() {
           <div className="glass-card" style={{ marginTop: '40px', padding: '32px', textAlign: 'center', background: 'var(--color-green)', color: 'white' }}>
             <CheckCircle size={48} style={{ marginBottom: '16px' }} />
             <h2>Order Delivered & Verified</h2>
-            <p>The entire truth trail has been permanently locked on the Ethereum blockchain.</p>
+            <p>The delivery has been sealed as the last record of the hash-chained custody trail.</p>
           </div>
         )}
       </div>
 
+      {/* ── MODALS ── */}
+      <AuditCertificateModal
+        isOpen={showAuditCert}
+        onClose={() => setShowAuditCert(false)}
+        shipment={shipment}
+      />
+
+      <RerouteModal
+        isOpen={showRerouteModal}
+        onClose={() => setShowRerouteModal(false)}
+        shipment={shipment}
+        onRerouted={() => setReloadKey(k => k + 1)}
+      />
     </div>
   );
 }

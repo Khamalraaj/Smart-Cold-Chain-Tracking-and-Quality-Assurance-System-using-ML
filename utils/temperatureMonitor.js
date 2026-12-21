@@ -1,124 +1,64 @@
 const cron = require('node-cron');
+const mongoose = require('mongoose');
 const Shipment = require('../models/Shipment');
-const { sendAlert } = require('./sendAlert');
-const { anchorDocumentOnChain } = require('./blockchain');
-const { predictSpoilage } = require('./mlPredictor');
-const crypto = require('crypto');
+const Reading = require('../models/Reading');
+const { reassess } = require('./riskEngine');
 
-// Simulate realistic temperature fluctuation
-const fluctuateTemperature = (current, threshold) => {
-  const change = (Math.random() - 0.4) * 1.5; // slightly biased upward
-  const newTemp = parseFloat((current + change).toFixed(1));
-  return Math.max(0, newTemp); // never goes below 0
+// 'simulate' (default outside production) adds a synthetic reading each cycle so the demo keeps moving.
+// 'ingest' only re-assesses what real sensors have posted to /api/sensor/:id/readings.
+const sensorMode = () => process.env.SENSOR_MODE || (process.env.NODE_ENV === 'production' ? 'ingest' : 'simulate');
+
+const faultCycles = new Map();
+const FAULT_RATE = () => Number(process.env.SIMULATE_FAULT_RATE || 0.02);
+
+const nextSimulatedTemperature = (shipment, last) => {
+  const setpoint = shipment.temperatureThreshold - 4;
+  const current = last ? last.temperature : shipment.currentTemperature || setpoint;
+  const remaining = faultCycles.get(shipment.shipmentId) || 0;
+  if (remaining > 0) {
+    faultCycles.set(shipment.shipmentId, remaining - 1);
+    return Math.min(current + 1.2 + Math.random() * 0.8, 30);
+  }
+  if (Math.random() < FAULT_RATE()) faultCycles.set(shipment.shipmentId, 8 + Math.floor(Math.random() * 8));
+  const pull = 0.3 * (setpoint - current);
+  return Math.max(0, current + pull + (Math.random() - 0.5) * 0.6);
 };
 
-// Determine status color based on temperature
-const getStatus = (temp, threshold) => {
-  if (temp >= threshold) return 'red';
-  if (temp >= threshold - 2) return 'amber';
-  return 'green';
+// One monitoring pass over all active shipments. Exported so it can be tested without cron.
+const runMonitorCycle = async () => {
+  if (mongoose.connection.readyState !== 1) {
+    return 0; // Skip if database is in disconnected/buffering state
+  }
+  const activeShipments = await Shipment.find({ isDelivered: false });
+  for (const shipment of activeShipments) {
+    if (sensorMode() === 'simulate') {
+      const last = await Reading.findOne({ shipmentId: shipment.shipmentId }).sort({ ts: -1 }).lean();
+      const temperature = parseFloat(nextSimulatedTemperature(shipment, last).toFixed(1));
+      await Reading.create({
+        shipmentId: shipment.shipmentId, ts: new Date(), temperature, humidity: 85, source: 'simulated',
+        lat: shipment.currentLocation ? shipment.currentLocation.lat : null,
+        lng: shipment.currentLocation ? shipment.currentLocation.lng : null
+      });
+    }
+    await reassess(shipment);
+  }
+  return activeShipments.length;
 };
 
 // Main monitor — runs every 2 minutes
 const startTemperatureMonitor = () => {
   cron.schedule('*/2 * * * *', async () => {
     try {
-      const activeShipments = await Shipment.find({ isDelivered: false });
-
-      for (const shipment of activeShipments) {
-        const baseTemp = shipment.currentTemperature || (shipment.temperatureThreshold - 4);
-        const newTemp = fluctuateTemperature(baseTemp, shipment.temperatureThreshold);
-        const newStatus = getStatus(newTemp, shipment.temperatureThreshold);
-
-        let alertLevel = shipment.alertLevel;
-        let noActionSince = shipment.noActionSince;
-
-        // 🧠 ML PREDICTION
-        let shelfLife = shipment.shelfLifeDays;
-        let confidence = shipment.spoilageConfidence;
-        let statusMsg = shipment.statusMessage;
-        let mlStatus = newStatus;
-
-        try {
-          const mlResult = await predictSpoilage({
-            vegetable_type: (shipment.goodsType || 'tomato').toLowerCase(),
-            storage_temp_c: newTemp
-          });
-          
-          shelfLife = mlResult.days_remaining;
-          confidence = mlResult.confidence_pct;
-          statusMsg = `AI predicts shipment is ${mlResult.spoilage_label} (${confidence}% confidence). Estimated shelf life: ${shelfLife} days.`;
-          
-          // Let AI override the status if it detects spoilage
-          if (mlResult.spoilage_status === 1) {
-            mlStatus = 'red';
-          } else if (shelfLife < 2) {
-            mlStatus = 'amber';
-          } else {
-            mlStatus = 'green';
-          }
-        } catch (err) {
-          console.error('[ML Error]', err.message);
-        }
-
-        // Level 1 — Warning zone
-        if (mlStatus === 'amber' && alertLevel < 1) {
-          alertLevel = 1;
-          await sendAlert(1, { ...shipment.toObject(), currentTemperature: newTemp });
-        }
-
-        // Level 2 — Breach
-        if (mlStatus === 'red' && alertLevel < 2) {
-          alertLevel = 2;
-          noActionSince = new Date();
-          await sendAlert(2, { ...shipment.toObject(), currentTemperature: newTemp });
-
-          // ANCHOR BREACH PROOF ON BLOCKCHAIN
-          try {
-            const breachData = `BREACH_REPORT:${shipment.shipmentId}:${newTemp}C:${new Date().toISOString()}`;
-            const breachHash = crypto.createHash('sha256').update(breachData).digest('hex');
-            console.log(`[Blockchain] Anchoring spoilage proof for ${shipment.shipmentId}...`);
-            await anchorDocumentOnChain(shipment.shipmentId, breachHash);
-          } catch (err) {
-            console.error('[Blockchain] Failed to anchor breach proof:', err.message);
-          }
-        }
-
-        // Level 3 — No action for 15 minutes after breach
-        if (mlStatus === 'red' && alertLevel === 2 && noActionSince) {
-          const minutesSinceAlert = (Date.now() - new Date(noActionSince).getTime()) / 60000;
-          if (minutesSinceAlert >= 15 && alertLevel < 3) {
-            alertLevel = 3;
-            await sendAlert(3, { ...shipment.toObject(), currentTemperature: newTemp });
-          }
-        }
-
-        // If temp comes back to safe zone, reset alert level
-        if (mlStatus === 'green') {
-          alertLevel = 0;
-          noActionSince = null;
-        }
-
-        // Save updated values
-        await Shipment.findByIdAndUpdate(shipment._id, {
-          currentTemperature: newTemp,
-          status: mlStatus,
-          alertLevel,
-          noActionSince,
-          shelfLifeDays: shelfLife,
-          spoilageConfidence: confidence,
-          statusMessage: statusMsg,
-          lastAlertSentAt: alertLevel > 0 ? new Date() : shipment.lastAlertSentAt
-        });
+      const count = await runMonitorCycle();
+      if (count > 0) {
+        console.log(`Monitor ran (${sensorMode()} mode) — ${count} shipments assessed`);
       }
-
-      console.log(`Temperature monitor ran — ${activeShipments.length} shipments checked`);
     } catch (error) {
       console.error('Temperature monitor error:', error.message);
     }
   });
 
-  console.log('Temperature monitor started — runs every 2 minutes');
+  console.log(`Monitor started (${sensorMode()} mode) — runs every 2 minutes`);
 };
 
-module.exports = { startTemperatureMonitor };
+module.exports = { startTemperatureMonitor, runMonitorCycle, sensorMode };

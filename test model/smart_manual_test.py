@@ -5,7 +5,7 @@ import warnings
 
 warnings.filterwarnings('ignore')
 
-DIR = r"S:\log iq\files (2)"
+DIR = os.path.dirname(os.path.abspath(__file__))
 
 # ================================================================
 #  REAL-WORLD SHELF LIFE LIMITS (food science sourced)

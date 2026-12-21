@@ -124,11 +124,11 @@ const AboutPage = () => {
           <div className="about-hero-grid-bg"></div>
           <div className="about-hero-glow"></div>
           <div className="about-hero-content">
-            <div className="about-hero-eyebrow">Blockchain Provenance for Perishable Goods</div>
+            <div className="about-hero-eyebrow">Tamper-Evident Provenance for Perishable Goods</div>
             <h1 className="about-hero-title">The Shipment<br/><span className="accent">Truth Trail</span></h1>
             <p className="about-hero-subtitle">
               Every handoff. Every signature. Every temperature.
-              Locked on-chain the moment it happens — tamper-evident,
+              Sealed in a hash chain the moment it happens — tamper-evident,
               publicly verifiable, and unforgeable. No trust required.
             </p>
             <div className="about-hero-badges">
@@ -312,7 +312,7 @@ const AboutPage = () => {
       <div className="about-footer-grid">
         <div className="about-footer-brand">
           <span className="about-logo-text" style={{color: 'var(--text)'}}>CHAIN<span style={{color: '#1a56db'}}>PROOF</span></span>
-          <p>Blockchain provenance for perishable goods. Every handoff locked. Every document hashed. Every truth preserved.</p>
+          <p>Tamper-evident provenance for perishable goods. Every handoff locked. Every document hashed. Every truth preserved.</p>
         </div>
         <div className="about-footer-col">
           <div className="about-footer-col-title">Product</div>

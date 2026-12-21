@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import './ScrollEffect.css';
 import './AboutPage.css';
+
+const IslandDiorama = lazy(() => import('../components/IslandDiorama'));
 
 const FRAME_COUNT = 240;
 
@@ -134,11 +136,11 @@ const AboutPage = () => {
           <div className="about-hero-grid-bg"></div>
           <div className="about-hero-glow"></div>
           <div className="about-hero-content">
-            <div className="about-hero-eyebrow">Blockchain Provenance for Perishable Goods</div>
+            <div className="about-hero-eyebrow">Tamper-Evident Provenance for Perishable Goods</div>
             <h1 className="about-hero-title">The Shipment<br/><span className="accent">Truth Trail</span></h1>
             <p className="about-hero-subtitle">
               Every handoff. Every signature. Every temperature.
-              Locked on-chain the moment it happens — tamper-evident,
+              Sealed in a hash chain the moment it happens — tamper-evident,
               publicly verifiable, and unforgeable. No trust required.
             </p>
             <div className="about-hero-badges">
@@ -167,6 +169,19 @@ const AboutPage = () => {
           <span className="about-chain-label">Consumer</span>
           <div className="about-chain-item"><div className="about-chain-node"></div></div>
         </div>
+
+        {/* LIVE 3D DIORAMA */}
+        <section className="about-section" style={{ paddingTop: 0 }}>
+          <div className="about-section-eyebrow">The Journey, Live</div>
+          <h2 className="about-section-title">One Shipment.<br/>Seven Stops.</h2>
+          <p className="about-section-body" style={{ marginBottom: '28px' }}>
+            A miniature world of the whole cold chain, drawn live in your browser. Drag to orbit, tap a number to
+            focus a stop, and switch the retailer between healthy, warning and alert to see how risk shows up.
+          </p>
+          <Suspense fallback={<div style={{ height: 560, borderRadius: 28, background: 'rgba(15,23,42,0.06)', display: 'grid', placeItems: 'center' }}>Loading 3D scene…</div>}>
+            <IslandDiorama height={560} />
+          </Suspense>
+        </section>
 
         {/* PROBLEM */}
         <section className="about-section">
@@ -289,7 +304,7 @@ const AboutPage = () => {
             <div className="about-tech-pill"><div className="about-tech-name">MongoDB</div><div className="about-tech-cat">Database</div></div>
             <div className="about-tech-pill"><div className="about-tech-name">SHA-256</div><div className="about-tech-cat">Hashing</div></div>
             <div className="about-tech-pill"><div className="about-tech-name">JWT</div><div className="about-tech-cat">Security</div></div>
-            <div className="about-tech-pill"><div className="about-tech-name">Google Maps</div><div className="about-tech-cat">Routing</div></div>
+            <div className="about-tech-pill"><div className="about-tech-name">OpenStreetMap</div><div className="about-tech-cat">Map tiles</div></div>
             <div className="about-tech-pill"><div className="about-tech-name">Twilio</div><div className="about-tech-cat">Alerts</div></div>
             <div className="about-tech-pill"><div className="about-tech-name">WebSocket</div><div className="about-tech-cat">Live Updates</div></div>
             <div className="about-tech-pill"><div className="about-tech-name">QR</div><div className="about-tech-cat">Identity</div></div>
@@ -322,7 +337,7 @@ const AboutPage = () => {
       <div className="about-footer-grid">
         <div className="about-footer-brand">
           <span className="about-logo-text" style={{color: 'var(--text)'}}>CHAIN<span style={{color: '#1a56db'}}>PROOF</span></span>
-          <p>Blockchain provenance for perishable goods. Every handoff locked. Every document hashed. Every truth preserved.</p>
+          <p>Tamper-evident provenance for perishable goods. Every handoff locked. Every document hashed. Every truth preserved.</p>
         </div>
         <div className="about-footer-col">
           <div className="about-footer-col-title">Product</div>

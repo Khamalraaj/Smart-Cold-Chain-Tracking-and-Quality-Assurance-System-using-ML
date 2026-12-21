@@ -57,7 +57,7 @@
 .login-brand-icon {
   width: 32px;
   height: 32px;
-  background: #1a56db;
+  background: #df342f;
   clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
   display: flex;
   align-items: center;
@@ -73,7 +73,7 @@
 }
 
 .login-brand-text span {
-  color: #3b82f6;
+  color: #df342f;
 }
 
 /* ── Card wrapper (centres card on screen) ── */
@@ -100,7 +100,7 @@
   border-radius: 20px;
   padding: 40px 36px 32px;
   box-shadow:
-    0 0 0 1px rgba(26, 86, 219, 0.15),
+    0 0 0 1px rgba(223, 52, 47, 0.15),
     0 32px 80px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -112,9 +112,9 @@
 }
 
 .login-lock-icon {
-  color: #3b82f6;
+  color: #df342f;
   margin-bottom: 14px;
-  filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.6));
+  filter: drop-shadow(0 0 12px rgba(223, 52, 47, 0.6));
 }
 
 .login-title {
@@ -164,9 +164,9 @@
 }
 
 .login-tab.active {
-  background: #1a56db;
+  background: #df342f;
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(26, 86, 219, 0.45);
+  box-shadow: 0 4px 16px rgba(223, 52, 47, 0.45);
 }
 
 .login-tab:not(.active):hover {
@@ -225,7 +225,7 @@
   font-size: 0.95rem;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-  caret-color: #3b82f6;
+  caret-color: #df342f;
 }
 
 .login-input::placeholder {
@@ -233,9 +233,9 @@
 }
 
 .login-input:focus {
-  border-color: rgba(59, 130, 246, 0.7);
-  background: rgba(59, 130, 246, 0.06);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: rgba(223, 52, 47, 0.7);
+  background: rgba(223, 52, 47, 0.06);
+  box-shadow: 0 0 0 3px rgba(223, 52, 47, 0.15);
 }
 
 /* password eye toggle */
@@ -265,7 +265,7 @@
   width: 100%;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, #1a56db 0%, #2563eb 60%, #3b82f6 100%);
+  background: linear-gradient(135deg, #b51f1b 0%, #df342f 60%, #e84a45 100%);
   color: #ffffff;
   font-family: 'Bebas Neue', sans-serif;
   font-size: 1.05rem;
@@ -274,7 +274,7 @@
   position: relative;
   overflow: hidden;
   transition: transform 0.15s, box-shadow 0.2s;
-  box-shadow: 0 6px 28px rgba(26, 86, 219, 0.45);
+  box-shadow: 0 6px 28px rgba(223, 52, 47, 0.45);
 }
 
 .login-btn::before {
@@ -288,7 +288,7 @@
 
 .login-btn:not(:disabled):hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 36px rgba(26, 86, 219, 0.6);
+  box-shadow: 0 10px 36px rgba(223, 52, 47, 0.6);
 }
 
 .login-btn:not(:disabled):hover::before { opacity: 1; }
@@ -368,12 +368,12 @@
 }
 
 .login-footer-note a {
-  color: rgba(59, 130, 246, 0.7);
+  color: rgba(223, 52, 47, 0.7);
   text-decoration: none;
   transition: color 0.2s;
 }
 
-.login-footer-note a:hover { color: #3b82f6; }
+.login-footer-note a:hover { color: #df342f; }
 
 /* ── Bottom status badge ── */
 .login-bottom-badge {

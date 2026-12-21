@@ -6,9 +6,7 @@ const path = require('path');
 dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const Shipment = require('../models/Shipment');
-const { anchorDocumentOnChain } = require('../utils/blockchain');
 const { sendAlert } = require('../utils/sendAlert');
-const crypto = require('crypto');
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/chainproof';
 
@@ -42,7 +40,7 @@ async function simulateSpoilage(shipmentId) {
         
         await new Promise(r => setTimeout(r, 5000)); // wait 5 seconds
 
-        // --- STAGE 2: BREACH (RED) + BLOCKCHAIN ANCHOR ---
+        // --- STAGE 2: BREACH (RED) ---
         console.log(`\n🔴 STAGE 2: AI confirms Critical Spoilage (Red Critical)...`);
         const redTemp = threshold + 5;
         await Shipment.findOneAndUpdate({ shipmentId }, {
@@ -56,12 +54,7 @@ async function simulateSpoilage(shipmentId) {
         });
         await sendAlert(2, { ...shipment.toObject(), currentTemperature: redTemp });
         
-        // Anchor Proof on Blockchain
-        const breachData = `BREACH_REPORT:${shipmentId}:${redTemp}C:${new Date().toISOString()}`;
-        const breachHash = crypto.createHash('sha256').update(breachData).digest('hex');
-        console.log(`🔗 Anchoring AI-Verified Spoilage Proof on Blockchain...`);
-        const txHash = await anchorDocumentOnChain(shipmentId, breachHash);
-        console.log(`✅ Blockchain Record Locked. Tx: ${txHash}`);
+        console.log(`✅ Breach recorded and level 2 alert sent.`);
 
         await new Promise(r => setTimeout(r, 5000));
 

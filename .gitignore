@@ -10,3 +10,9 @@ uploads/
 .gemini/
 .antigravity/
 
+
+# CryoSync
+__pycache__/
+ml/model/*.joblib
+frontend/vite.test.config.js
+Smart-Cold-Chain-Tracking-and-Quality-Assurance-System-using-ML/

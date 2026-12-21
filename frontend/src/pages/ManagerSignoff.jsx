@@ -112,7 +112,7 @@ export default function ManagerSignoff() {
       
       if (res.success) {
         if (res.finalized) {
-          alert('✅ Record Fully Verified & Locked to Blockchain');
+          alert('✅ Record verified and sealed in the custody chain');
         } else {
           alert('⌛ Manager Approval Recorded.');
         }
@@ -132,7 +132,7 @@ export default function ManagerSignoff() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: '800' }}>🏢 Manager Sign-off</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Final Audit & Blockchain Authorization</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Final Audit & Custody Authorization</p>
         </div>
         <div style={{ background: 'var(--color-accent)', color: 'white', padding: '10px 20px', borderRadius: '30px', fontSize: '0.9rem', fontWeight: '700' }}>
           {pending.length} Pending Actions

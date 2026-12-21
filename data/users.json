@@ -1,0 +1,42 @@
+[
+  {
+    "id": "demo-user-cryosync",
+    "name": "CryoSync Demo",
+    "username": "cryosync_demo",
+    "email": "cryosync_demo@cryosync.local",
+    "password": "$2a$10$r5PjY.EFzEYl/31v1zpsNeS6zpRukxxjSjdbSQo.j9tyih.wymIQm",
+    "role": "manager"
+  },
+  {
+    "id": "seed-manager",
+    "name": "Warehouse Manager",
+    "username": "manager",
+    "email": "manager@test.com",
+    "password": "$2a$10$3/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
+    "role": "manager"
+  },
+  {
+    "id": "seed-mediator",
+    "name": "Transport Mediator",
+    "username": "mediator",
+    "email": "mediator@test.com",
+    "password": "$2a$10$UvGKlM/ZtkJbX20ap2E62.eVSgQx.Wg1lr5xQQPK1KhyE5jyQDtaa",
+    "role": "mediator"
+  },
+  {
+    "id": "seed-consumer",
+    "name": "Quality Consumer",
+    "username": "consumer",
+    "email": "consumer@test.com",
+    "password": "/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
+    "role": "consumer"
+  },
+  {
+    "id": "seed-customer",
+    "name": "Customer / Buyer",
+    "username": "customer",
+    "email": "customer@test.com",
+    "password": "/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
+    "role": "consumer"
+  }
+]

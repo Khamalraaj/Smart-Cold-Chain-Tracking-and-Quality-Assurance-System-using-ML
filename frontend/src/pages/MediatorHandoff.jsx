@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { logHandoff, fetchShipmentDetails } from '../api/api';
-import { anchorHandoffOnChain } from '../api/blockchain';
+import { logHandoff, fetchShipmentDetails, fetchShipments } from '../api/api';
 import { Truck, CheckCircle, Camera, Upload, Zap } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -151,19 +150,7 @@ export default function MediatorHandoff() {
     try {
       const signatureBase64 = sigPad.current.getTrimmedCanvas().toDataURL('image/png');
       const finalTemp = parseFloat(temperature) || 4.5;
-      const docHash = 'DOC-' + Math.random().toString(36).substr(2, 9);
 
-      console.log("🚀 Anchoring handoff to blockchain...");
-      const txHash = await anchorHandoffOnChain(
-        shipmentId,
-        locationName,
-        finalTemp,
-        docHash,
-        signatureBase64
-      );
-      console.log("✅ Confirmed:", txHash);
-
-      // 2. Save locally
       const formData = new FormData();
       formData.append('shipmentId', shipmentId);
       formData.append('temperature', String(finalTemp));
@@ -175,15 +162,16 @@ export default function MediatorHandoff() {
       const res = await logHandoff(formData);
 
       if (!res.success) {
-        alert(`Warning: Blockchain updated, but local record update failed: ${res.message}`);
+        alert(`Could not save the handoff: ${res.message}`);
+        setLoading(false);
+        return;
       }
 
-
-      setSuccess(`Anchored to Blockchain!\nTx: ${txHash}`);
+      setSuccess('Handoff sealed in the custody chain.');
       setStep(4);
     } catch (err) {
       console.error("❌ Handoff Error:", err);
-      alert(`Blockchain Error: ${err.message || 'Transaction failed.'}`);
+      alert(`Handoff failed: ${err.message || 'please try again.'}`);
     }
     setLoading(false);
   };
@@ -228,10 +216,7 @@ export default function MediatorHandoff() {
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px' }}>
             <Zap size={48} color="var(--color-accent)" style={{ margin: '0 auto 16px', display: 'block' }} />
-            <div style={{ fontWeight: '700', fontSize: '1.1rem' }}>Sending to Blockchain...</div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-              👀 Check MetaMask for a confirmation popup
-            </div>
+            <div style={{ fontWeight: '700', fontSize: '1.1rem' }}>Sealing handoff in the custody chain...</div>
           </div>
         ) : (
           <>
@@ -375,7 +360,7 @@ export default function MediatorHandoff() {
               <div className="animate-fade-in">
                 <div style={{ textAlign: 'center', marginBottom: '24px' }}>
                   <h3>Step 3: Digital Signature</h3>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Sign below to anchor to blockchain</p>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Sign below to seal the handoff</p>
                 </div>
                 <div style={{ borderRadius: '12px', overflow: 'hidden', border: '2px dashed var(--border-light)', marginBottom: '12px', background: 'white' }}>
                   <SignaturePad padRef={sigPad} />

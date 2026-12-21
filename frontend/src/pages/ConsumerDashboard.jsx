@@ -99,9 +99,9 @@ export default function ConsumerDashboard() {
       </div>
 
       <div className="glass-card" style={{ marginTop: '40px', padding: '24px', background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)', border: 'none' }}>
-        <h4 style={{ marginBottom: '8px' }}>🛡️ Blockchain Verified</h4>
+        <h4 style={{ marginBottom: '8px' }}>🛡️ Custody Chain Verified</h4>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-          All data shown here is cross-referenced with the Ethereum Mainnet. We ensure that your perishable goods remain within safe temperature limits throughout their journey.
+          Every handoff is sealed in a hash-chained custody record, and any later change to it can be detected. We ensure that your perishable goods remain within safe temperature limits throughout their journey.
         </p>
       </div>
     </div>

@@ -8,7 +8,7 @@ import warnings
 # Suppress warnings
 warnings.filterwarnings('ignore')
 
-DIR = r"/Users/aadipranav.s/Downloads/chainproof-backend/test model"
+DIR = os.environ.get("LEGACY_MODEL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "test model")
 
 # Load ML models and preprocessors once
 try:

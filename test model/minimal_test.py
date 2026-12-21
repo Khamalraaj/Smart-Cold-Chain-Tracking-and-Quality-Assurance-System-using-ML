@@ -6,7 +6,7 @@ import warnings
 # Suppress warnings
 warnings.filterwarnings('ignore')
 
-DIR = r"S:\log iq\files (2)"
+DIR = os.path.dirname(os.path.abspath(__file__))
 
 print("Loading ML models and preprocessors...")
 
