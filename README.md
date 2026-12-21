@@ -184,8 +184,8 @@ node scripts/send-readings.js SHP-XXXX --fault --key <DEVICE_KEY>
 
 | Route | Access | Purpose |
 | :--- | :--- | :--- |
-| `/` | Public | Landing page (`HomePage`) |
-| `/about` | Public | CryoSync overview & interactive 3D floating-island diorama |
+| `/` | Public | Landing page (`HomePage`) & interactive 3D floating-island diorama |
+| `/about` | Public | CryoSync overview & methodology |
 | `/track` | Public | Public shipment lookup |
 | `/trail/:id` | Public | Consumer QR truth trail & head-hash verification |
 | `/login` | Public | Role-based authentication |
@@ -256,12 +256,12 @@ Base URL: `http://localhost:5000/api` — see the full specification in [`API_RE
 ├── data/                   # Project datasets
 ├── docs/screenshots/       # README banners and preview images
 ├── frontend/               # React 19 + Vite + Three.js web application
-│   ├── public/             # Static assets, 3D scroll sequence, videos
+│   ├── public/             # Static assets & videos
 │   └── src/
 │       ├── api/            # API & browser demo engine layer
 │       ├── components/     # CryoSyncPanel, CustodyChainPanel, EnoseScanPanel, IslandDiorama, etc.
 │       ├── cryosync/       # Shared browser core & Three.js floating-island scene
-│       └── pages/          # Home, About (3D), Dashboard, ShipmentDetails, TruthTrail, etc.
+│       └── pages/          # Home (3D), About, Dashboard, ShipmentDetails, TruthTrail, etc.
 ├── middleware/             # JWT auth middleware
 ├── ml/                     # Python RF + GB ensemble training, worker, and config
 ├── models/                 # Mongoose schemas (Shipment, Handoff, Reading, CustodyEvent, Alert, User)

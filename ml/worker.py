@@ -30,10 +30,12 @@ def main():
     reply({
         "ready": True,
         "meta": {
-            "source":      "pre-trained (cryosync_bundle.joblib)",
-            "sklearn_ver": cfg.get("sklearn_version", "1.6.1"),
-            "products":    list(cfg.get("products", {}).keys()),
-            "metrics":     cfg.get("metrics", {}),
+            "source":                 "pre-trained (cryosync_bundle.joblib)",
+            "sklearn_ver":            cfg.get("sklearn_version", "1.6.1"),
+            "products":               list(cfg.get("products", {}).keys()),
+            "metrics":                cfg.get("metrics", {}),
+            "trained_on":             "simulated shipments",
+            "validated_on_real_data": False,
         }
     })
 
@@ -47,14 +49,17 @@ def main():
             req = json.loads(line)
             f   = req["features"]
 
-            result = core.predict(
-                bundle,
-                temps    = f["temps"],
-                rh       = f["rh"],
-                handoffs = int(f.get("handoffs", 0)),
-                product  = f["product"],
-                dt_h     = float(f.get("dt_h", 10.0 / 60.0)),
-            )
+            if "temps" in f:
+                result = core.predict(
+                    bundle,
+                    temps    = f["temps"],
+                    rh       = f["rh"],
+                    handoffs = int(f.get("handoffs", f.get("n_handoffs", 0))),
+                    product  = f["product"],
+                    dt_h     = float(f.get("dt_h", 10.0 / 60.0)),
+                )
+            else:
+                result = core.predict_from_features(bundle, f)
 
             reply({
                 "id":                 req.get("id"),

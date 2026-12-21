@@ -13,23 +13,30 @@ const getDistKm = (lat1, lon1, lat2, lon2) => {
 };
 
 export default function RerouteModal({ isOpen, onClose, shipment, onRerouted }) {
-  if (!isOpen || !shipment) return null;
-
   // Breach coordinate & stop name where the vehicle is currently HALTED
-  const breachCoord = (shipment.excursionDetails?.coord)
+  const breachCoord = shipment?.excursionDetails?.coord
     ? { lat: shipment.excursionDetails.coord[0], lng: shipment.excursionDetails.coord[1] }
-    : (shipment.currentLocation || { lat: 12.9165, lng: 79.1325 }); // default Vellore stop
-  
-  const breachStopName = shipment.excursionDetails?.stopName || `Checkpoint Stop ${shipment.excursionStop || 2}`;
-  const destCoord = shipment.destCoords || { lat: 12.9716, lng: 77.5946 };
+    : (shipment?.currentLocation || { lat: 12.9165, lng: 79.1325 }); // default Vellore stop
+  const breachLat = breachCoord.lat;
+  const breachLng = breachCoord.lng;
+
+  const breachStopName = shipment?.excursionDetails?.stopName || `Checkpoint Stop ${shipment?.excursionStop || 2}`;
+  const destCoord = shipment?.destCoords || { lat: 12.9716, lng: 77.5946 };
+  const destLat = destCoord.lat;
+  const destLng = destCoord.lng;
+  const originName = shipment?.origin || 'Chennai';
+  const destinationName = shipment?.destination || 'Bangalore';
+  const currentTemp = shipment?.currentTemperature ? shipment.currentTemperature.toFixed(1) : '9.8';
+  const threshold = shipment?.temperatureThreshold || 6.0;
+  const riskPercent = shipment?.riskScore ? (shipment.riskScore * 100).toFixed(0) : '88';
 
   // Calculate distance from the BREACHED STOP and filter only nearest hubs along the route
   const availableCorridorHubs = useMemo(() => {
-    const distStopToDest = getDistKm(breachCoord.lat, breachCoord.lng, destCoord.lat, destCoord.lng);
+    const distStopToDest = getDistKm(breachLat, breachLng, destLat, destLng);
 
     const evaluated = AVAILABLE_COLD_HUBS_MARKETS.map(hub => {
-      const distFromStop = getDistKm(breachCoord.lat, breachCoord.lng, hub.lat, hub.lng);
-      const distHubToDest = getDistKm(hub.lat, hub.lng, destCoord.lat, destCoord.lng);
+      const distFromStop = getDistKm(breachLat, breachLng, hub.lat, hub.lng);
+      const distHubToDest = getDistKm(hub.lat, hub.lng, destLat, destLng);
 
       let directionTag = 'immediate';
       let directionLabel = `${distFromStop} km · Immediate Local Terminal`;
@@ -45,13 +52,13 @@ export default function RerouteModal({ isOpen, onClose, shipment, onRerouted }) 
         icon = '🎯';
       } else if (distHubToDest < distStopToDest - 6) {
         directionTag = 'forward';
-        directionLabel = `➡️ ${distFromStop} km Forward (towards ${shipment.destination || 'Bangalore'})`;
+        directionLabel = `➡️ ${distFromStop} km Forward (towards ${destinationName})`;
         directionBadgeColor = '#0284c7';
         directionBg = '#e0f2fe';
         icon = '➡️';
       } else {
         directionTag = 'backward';
-        directionLabel = `⬅️ ${distFromStop} km Backward (towards ${shipment.origin || 'Chennai'})`;
+        directionLabel = `⬅️ ${distFromStop} km Backward (towards ${originName})`;
         directionBadgeColor = '#b45309';
         directionBg = '#fef3c7';
         icon = '⬅️';
@@ -75,14 +82,14 @@ export default function RerouteModal({ isOpen, onClose, shipment, onRerouted }) 
 
     if (closeHubs.length >= 2) return closeHubs;
     return [...evaluated].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 3);
-  }, [breachCoord, destCoord, shipment.origin, shipment.destination]);
+  }, [breachLat, breachLng, destLat, destLng, originName, destinationName]);
 
   const [selectedHubId, setSelectedHubId] = useState(availableCorridorHubs[0]?.id || 'vellore_park');
   const [scope, setScope] = useState('entire'); // 'entire' | 'partial'
   const [spoiledPercentage, setSpoiledPercentage] = useState(40);
   const [autoDispatchReplacement, setAutoDispatchReplacement] = useState(true);
   const [customReason, setCustomReason] = useState(
-    `Thermal excursion breached biological safety threshold at ${breachStopName} (${shipment.currentTemperature ? shipment.currentTemperature.toFixed(1) : '9.8'}°C vs < ${shipment.temperatureThreshold || 6.0}°C limit). Diverted from ${breachStopName} to prevent perishable loss and protect original consignee.`
+    `Thermal excursion breached biological safety threshold at ${breachStopName} (${currentTemp}°C vs < ${threshold}°C limit). Diverted from ${breachStopName} to prevent perishable loss and protect original consignee.`
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,17 +97,17 @@ export default function RerouteModal({ isOpen, onClose, shipment, onRerouted }) 
     if (availableCorridorHubs.length > 0 && !availableCorridorHubs.some(h => h.id === selectedHubId)) {
       setSelectedHubId(availableCorridorHubs[0].id);
     }
-  }, [availableCorridorHubs]);
+  }, [availableCorridorHubs, selectedHubId]);
 
   const selectedHub = availableCorridorHubs.find(h => h.id === selectedHubId) || availableCorridorHubs[0];
-  const currentTemp = shipment.currentTemperature ? shipment.currentTemperature.toFixed(1) : '9.8';
-  const threshold = shipment.temperatureThreshold || 6.0;
-  const riskPercent = shipment.riskScore ? (shipment.riskScore * 100).toFixed(0) : '88';
 
   // Live Salvage Economics calculation from the breach stop
   const economics = useMemo(() => {
+    if (!shipment) return null;
     return calculateSalvageEconomics(shipment, scope, spoiledPercentage, selectedHub);
   }, [shipment, scope, spoiledPercentage, selectedHub]);
+
+  if (!isOpen || !shipment) return null;
 
   const handleExecuteReroute = async () => {
     setIsSubmitting(true);

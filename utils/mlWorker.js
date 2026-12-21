@@ -1,7 +1,11 @@
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const ML_DIR = path.join(__dirname, '..', 'ml');
+const VENV_WIN = path.join(__dirname, '..', '..', '.venv', 'Scripts', 'python.exe');
+const VENV_POSIX = path.join(__dirname, '..', '..', '.venv', 'bin', 'python');
+const DEFAULT_PYTHON = fs.existsSync(VENV_WIN) ? VENV_WIN : (fs.existsSync(VENV_POSIX) ? VENV_POSIX : 'python3');
 const START_TIMEOUT_MS = Number(process.env.CRYOSYNC_ML_START_TIMEOUT_MS || 90000);
 const REQUEST_TIMEOUT_MS = Number(process.env.CRYOSYNC_ML_REQUEST_TIMEOUT_MS || 10000);
 const RETRY_AFTER_MS = 60000;
@@ -22,7 +26,7 @@ function reset(reason) {
 }
 
 function start() {
-  const python = process.env.PYTHON_BIN || 'python3';
+  const python = process.env.PYTHON_BIN || DEFAULT_PYTHON;
   proc = spawn(python, [path.join(ML_DIR, 'worker.py')], { cwd: ML_DIR, env: process.env });
   let buffer = '';
   ready = new Promise((resolve, reject) => {

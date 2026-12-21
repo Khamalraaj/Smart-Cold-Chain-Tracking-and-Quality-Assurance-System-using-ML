@@ -1,8 +1,11 @@
 require('dotenv').config();
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_PYTHON = 'K:\\downloads\\logiq\\.venv\\Scripts\\python.exe';
+const VENV_WIN = path.join(__dirname, '..', '..', '.venv', 'Scripts', 'python.exe');
+const VENV_POSIX = path.join(__dirname, '..', '..', '.venv', 'bin', 'python');
+const DEFAULT_PYTHON = fs.existsSync(VENV_WIN) ? VENV_WIN : (fs.existsSync(VENV_POSIX) ? VENV_POSIX : 'python3');
 const PYTHON_BIN = process.env.PYTHON_BIN || DEFAULT_PYTHON;
 const BRIDGE_PATH = path.join(__dirname, 'enose_bridge.py');
 

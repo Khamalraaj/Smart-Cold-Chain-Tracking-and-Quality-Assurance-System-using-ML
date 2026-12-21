@@ -63,3 +63,24 @@ def predict(bundle, temps, rh, handoffs, product, dt_h=10.0 / 60.0):
     thr = bundle["config"]["alert_threshold"]
     return {"remaining_fraction": frac, "remaining_days": frac * PRODUCTS[product],
             "risk": risk, "alert": bool(risk >= thr), "elapsed_h": float(len(temps) * dt_h)}
+
+
+def predict_from_features(bundle, features):
+    """Predict from a pre-summarised feature dict (e.g. shared/cryosyncCore.summarise().features)."""
+    values = []
+    for name in FEATURE_NAMES:
+        if name == "handoffs":
+            val = features.get("handoffs", features.get("n_handoffs", 0.0))
+        else:
+            if name not in features:
+                raise KeyError(f"missing feature: {name}")
+            val = features[name]
+        values.append(float(val))
+    product = next((p for p in PRODUCT_ORDER if float(features.get(f"prod_{p}", 0.0)) == 1.0), "leafy_greens")
+    x = np.array(values, dtype=float).reshape(1, -1)
+    m = bundle["models"]
+    frac = float(np.clip((m["rf_reg"].predict(x)[0] + m["gb_reg"].predict(x)[0]) / 2.0, 0.0, 1.0))
+    risk = float((m["rf_clf"].predict_proba(x)[0, 1] + m["gb_clf"].predict_proba(x)[0, 1]) / 2.0)
+    thr = bundle["config"]["alert_threshold"]
+    return {"remaining_fraction": frac, "remaining_days": frac * PRODUCTS[product],
+            "risk": risk, "alert": bool(risk >= thr), "elapsed_h": float(features.get("elapsed_h", 0.0))}

@@ -4,12 +4,12 @@ import { acknowledgeConsumerReroute } from '../api/api';
 import AuditCertificateModal from './AuditCertificateModal';
 
 export default function ConsumerReallocationNotice({ shipment, onAcknowledged, onSelectReplacement }) {
-  if (!shipment || (!shipment.isRerouted && !shipment.diverted) || !shipment.rerouteDetails) return null;
-
-  const details = shipment.rerouteDetails;
-  const [isAcknowledged, setIsAcknowledged] = useState(details.isAcknowledgedByConsumer || false);
+  const details = shipment?.rerouteDetails;
+  const [isAcknowledged, setIsAcknowledged] = useState(details?.isAcknowledgedByConsumer || false);
   const [isBusy, setIsBusy] = useState(false);
   const [showAuditCert, setShowAuditCert] = useState(false);
+
+  if (!shipment || (!shipment.isRerouted && !shipment.diverted) || !details) return null;
 
   const replacementId = shipment.replacementShipmentId || details.replacementShipmentId;
 
