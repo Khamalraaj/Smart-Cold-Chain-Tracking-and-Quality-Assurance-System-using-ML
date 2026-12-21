@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: cryosync-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: PYTHON_BIN
+        value: python3
+      - key: SENSOR_MODE
+        value: ingest
+      - key: CRYOSYNC_RISK_THRESHOLD
+        value: "0.70"
+      - key: CRYOSYNC_ESCALATION_MINUTES
+        value: "15"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEVICE_KEY
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
