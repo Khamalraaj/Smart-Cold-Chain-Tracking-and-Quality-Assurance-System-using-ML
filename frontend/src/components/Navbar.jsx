@@ -2,9 +2,8 @@ import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { PlusCircle, LogOut, CheckSquare, Brain, Map as MapIcon, ClipboardList, Search, Snowflake, Bell } from 'lucide-react';
 import NotificationModal from './NotificationModal';
-import { fetchNotifications } from '../api/api';
+import { fetchNotifications, fetchAnomalies, checkBackendHealth } from '../api/api';
 import { useAuth } from '../context/AuthContext';
-import { fetchAnomalies } from '../api/api';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -13,6 +12,18 @@ export default function Navbar() {
   const [anomalyCount, setAnomalyCount] = React.useState(0);
   const [showNotifModal, setShowNotifModal] = React.useState(false);
   const [notifications, setNotifications] = React.useState([]);
+  const [apiOnline, setApiOnline] = React.useState(null);
+
+  React.useEffect(() => {
+    let active = true;
+    const probe = async () => {
+      const status = await checkBackendHealth(true);
+      if (active) setApiOnline(status.online);
+    };
+    probe();
+    const timer = setInterval(probe, 20000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
 
   const loadNotifs = React.useCallback(() => {
     try {
@@ -187,6 +198,27 @@ export default function Navbar() {
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: '6px' }}>
+              {apiOnline !== null && (
+                <span
+                  title={apiOnline ? 'Connected to live Express + MongoDB + Python ML backend' : 'Running in offline browser demo mode (localStorage)'}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '4px 10px',
+                    borderRadius: '9999px',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.4px',
+                    background: apiOnline ? 'rgba(16, 185, 129, 0.12)' : 'rgba(100, 116, 139, 0.12)',
+                    color: apiOnline ? '#047857' : '#475569',
+                    border: apiOnline ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(100, 116, 139, 0.25)',
+                  }}
+                >
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: apiOnline ? '#10b981' : '#94a3b8' }} />
+                  {apiOnline ? 'API LIVE' : 'DEMO'}
+                </span>
+              )}
               <div className="nav-role-badge">
                 {user.role}
               </div>

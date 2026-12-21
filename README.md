@@ -44,7 +44,7 @@ This version implements the design from *CryoSync: a lightweight smart cold chai
 | **📱 QR Public Truth Trail** | Generates QR codes carrying a head-hash prefix pointing to `/trail/:id` so consumers can verify thermal history and chain integrity with no login or exposed identities. |
 | **🚨 3-Level Alert Escalation** | Triggers alerts at risk ≥ 70% (`CRYOSYNC_RISK_THRESHOLD`): Level 1 (Warning), Level 2 (Breach + reroute suggestion), Level 3 (Critical escalation after 15 min). Stored in outbox with optional Twilio WhatsApp delivery. |
 | **🏝️ Interactive 3D Diorama** | Procedural Three.js floating-island supply-chain scene (farm, warehouse, highway, customs gate, cold storage, retailer hub, harbor, moving reefer trucks, animated water, bloom, and live risk lighting). |
-| **🔄 Dual Run Modes** | Works standalone in the browser (`localStorage` + browser engine) **or** with the full Express + MongoDB + Python ML backend (including zero-config in-memory MongoDB demo mode when `MONGO_URI` is unset). |
+| **🔄 Hybrid Backend + Demo Mode** | Connects directly to the **Express + MongoDB + Python ML API** (`frontend/src/api/httpClient.js`) with a live navbar `API LIVE` / `DEMO` indicator, and gracefully falls back to standalone browser (`localStorage`) mode when offline or when `VITE_DEMO_MODE=true`. |
 
 ---
 
@@ -415,7 +415,7 @@ npm run sync-core
 - **Simulated ML data:** The ensemble is trained on synthetic shipments and has not been validated on real-world cold-chain telemetry.
 - **No external blockchain:** With the Ethereum contract removed (see [`CHANGES.md`](CHANGES.md)), truncation or full rewrites of a custody chain are only detected when the head hash is verified against an external copy (such as the QR code prefix or separately stored head hash).
 - **Database write-once guard:** `CustodyEvent` blocks updates/deletes at the Mongoose layer; in production, restrict the MongoDB application user to `insert` and `read` permissions.
-- **Demo vs. backend wiring:** The frontend supports standalone `localStorage` demo mode for instant preview, while the Express API implements the full persistent pipeline with MongoDB and Python ML (certain endpoints such as E-Nose scan and email alerts call the backend directly).
+- **Hybrid API + Demo mode:** `frontend/src/api/httpClient.js` connects the React UI directly to the Express + MongoDB + Python ML backend (`VITE_API_URL`, with automatic fallback to `localStorage` demo mode when offline or when `VITE_DEMO_MODE=true`). The navbar displays a live `API LIVE` / `DEMO` status pill.
 - **Head-hash prefix:** QR codes carry a 64-bit head prefix; use a full hash or signed head for production deployments.
 
 ---

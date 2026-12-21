@@ -1,6 +1,10 @@
 import * as cryo from '../cryosync/engine';
+import { apiRequest, getApiBaseUrl, getAuthToken } from './httpClient';
 
-// STANDALONE MOCK API WITH 1-HOUR TTL AND PERSISTENCE
+export { checkBackendHealth, getApiBaseUrl, isDemoModeForced } from './httpClient';
+
+// HYBRID API LAYER: uses live Express + MongoDB + Python ML backend when reachable,
+// and falls back seamlessly to standalone browser (localStorage) demo mode when offline.
 export const CITY_COORDS = {
   'chennai': { lat: 13.0827, lng: 80.2707 },
   'bangalore': { lat: 12.9716, lng: 77.5946 },
@@ -137,25 +141,83 @@ export const loginUser = async (email) => {
   }, 500));
 };
 
+const normalizeServerShipment = (s) => {
+  if (!s) return s;
+  const originCoords = s.originCoords || resolveCityCoords(s.origin, { lat: 13.0827, lng: 80.2707 });
+  const destCoords = s.destCoords || resolveCityCoords(s.destination, { lat: 12.9716, lng: 77.5946 });
+  const createdMs = typeof s.createdAt === 'number' ? s.createdAt : (s.createdAt ? new Date(s.createdAt).getTime() : Date.now());
+  return {
+    ...s,
+    originCoords,
+    destCoords,
+    currentLocation: s.currentLocation?.lat != null ? s.currentLocation : originCoords,
+    createdAt: Number.isFinite(createdMs) ? createdMs : Date.now(),
+    isApproved: s.isApproved !== false,
+    isDispatched: s.isDispatched !== false,
+    source: 'backend',
+  };
+};
+
 export const fetchShipments = async () => {
-  const all = getStored('cp_shipments', []);
-  return new Promise(r => r(all.filter(s => s.isApproved)));
+  const local = getStored('cp_shipments', []).filter(s => s.isApproved);
+  if (getAuthToken()) {
+    try {
+      const serverRows = await apiRequest('/shipment/all');
+      if (Array.isArray(serverRows)) {
+        const normalized = serverRows.map(normalizeServerShipment);
+        const serverIds = new Set(normalized.map(x => x.shipmentId));
+        return [...normalized, ...local.filter(x => !serverIds.has(x.shipmentId))];
+      }
+    } catch {
+      // Fallback to localStorage demo data when backend is unreachable
+    }
+  }
+  return local;
 };
 
 export const fetchShipmentDetails = async (id) => {
-  return new Promise(resolve => {
-    const all = getStored('cp_shipments', []);
-    const s = all.find(x => x.shipmentId === id || x._id === id);
-    if (s) {
-      const handoffs = getStored('cp_history', []).filter(h => h.shipmentId === s.shipmentId);
-      resolve({ shipment: s, handoffs });
-    } else {
-      resolve(null);
+  try {
+    const res = await apiRequest(`/shipment/${encodeURIComponent(id)}`, { auth: false });
+    if (res && res.shipment) {
+      return {
+        shipment: normalizeServerShipment(res.shipment),
+        handoffs: Array.isArray(res.handoffs) ? res.handoffs : [],
+        custody: res.custody || null,
+      };
     }
-  });
+  } catch {
+    // Fallback to localStorage demo shipment
+  }
+  const all = getStored('cp_shipments', []);
+  const s = all.find(x => x.shipmentId === id || x._id === id);
+  if (s) {
+    const handoffs = getStored('cp_history', []).filter(h => h.shipmentId === s.shipmentId);
+    return { shipment: s, handoffs };
+  }
+  return null;
 };
 
 export const createShipment = async (data) => {
+  if (getAuthToken()) {
+    try {
+      const res = await apiRequest('/shipment/create', {
+        method: 'POST',
+        body: {
+          producerName: data.producerName,
+          goodsType: data.goodsType,
+          origin: data.origin,
+          destination: data.destination,
+          temperatureThreshold: data.temperatureThreshold,
+          initialTemperature: data.initialTemperature,
+        },
+      });
+      if (res?.shipment?.shipmentId) {
+        return { success: true, shipmentId: res.shipment.shipmentId, shipment: normalizeServerShipment(res.shipment), source: 'backend' };
+      }
+    } catch {
+      // Fall back to localStorage demo creation if backend call fails
+    }
+  }
   const shipments = getStored('cp_shipments', []);
   const pending = getStored('cp_pending', []);
   
@@ -379,11 +441,21 @@ export const signHandoff = async (id, data) => {
 };
 
 export const fetchAnomalies = async () => {
-  const shipments = getStored('cp_shipments', []);
-  const active = shipments.filter(s => s.status !== 'green' && s.isApproved && !s.isDelivered);
-  
-  return active.map(s => {
-    const nearest = findNearestDistrict(s.currentLocation.lat, s.currentLocation.lng);
+  const local = getStored('cp_shipments', []).filter(s => s.status !== 'green' && s.isApproved && !s.isDelivered);
+  let merged = local;
+  try {
+    const serverRows = await apiRequest('/alert/anomalies', { auth: false });
+    if (Array.isArray(serverRows)) {
+      const normalized = serverRows.map(normalizeServerShipment);
+      const serverIds = new Set(normalized.map(x => x.shipmentId));
+      merged = [...normalized, ...local.filter(x => !serverIds.has(x.shipmentId))];
+    }
+  } catch {
+    // Fallback to localStorage anomalies
+  }
+  return merged.map(s => {
+    const coords = s.currentLocation?.lat != null ? s.currentLocation : { lat: 13.0827, lng: 80.2707 };
+    const nearest = findNearestDistrict(coords.lat, coords.lng);
     return { ...s, nearestDistrict: nearest };
   });
 };
@@ -764,6 +836,14 @@ export const restartShipmentTransit = async (id) => {
 
 
 export const confirmDelivery = async (id) => {
+  if (getAuthToken()) {
+    try {
+      await apiRequest(`/shipment/deliver/${encodeURIComponent(id)}`, { method: 'PATCH' });
+      return { success: true, source: 'backend' };
+    } catch {
+      // Fall back to localStorage sealing if backend unreachable or shipment is local-only
+    }
+  }
   const shipments = getStored('cp_shipments', []);
   const sIdx = shipments.findIndex(x => x.shipmentId === id || x._id === id);
   if (sIdx !== -1) {
@@ -796,18 +876,48 @@ export const deleteShipment = async (id) => {
 const findShipment = (id) => getStored('cp_shipments', []).find(x => x.shipmentId === id || x._id === id);
 
 export const fetchAssessment = async (id) => {
+  if (getAuthToken()) {
+    try {
+      const res = await apiRequest(`/shipment/${encodeURIComponent(id)}/assessment`);
+      if (res && res.assessment) return res.assessment;
+    } catch {
+      // Fallback to local browser engine
+    }
+  }
   const s = findShipment(id);
   if (!s) return null;
   return cryo.assessLocal(s, countHandoffs(s.shipmentId));
 };
 
 export const fetchReadings = async (id) => {
+  if (getAuthToken()) {
+    try {
+      const rows = await apiRequest(`/sensor/${encodeURIComponent(id)}/readings`);
+      if (Array.isArray(rows) && rows.length) return rows;
+    } catch {
+      // Fallback to local readings
+    }
+  }
   const s = findShipment(id);
   return s ? cryo.getReadings(s.shipmentId).sort((a, b) => new Date(a.ts) - new Date(b.ts)) : [];
 };
 
 // Demo: adds a simulated sensor stream (optionally with a refrigeration fault) and re-assesses.
 export const simulateSensorStream = async (id, { fault = false, hours = 36 } = {}) => {
+  if (getAuthToken()) {
+    try {
+      const res = await apiRequest(`/sensor/${encodeURIComponent(id)}/simulate`, {
+        method: 'POST',
+        body: { fault, hours },
+      });
+      if (res && res.assessment) {
+        window.dispatchEvent(new Event('storage'));
+        return { success: true, assessment: res.assessment, source: 'backend' };
+      }
+    } catch {
+      // Fall back to local simulation if offline or shipment is local-only
+    }
+  }
   const shipments = getStored('cp_shipments', []);
   const s = shipments.find(x => x.shipmentId === id || x._id === id);
   if (!s) return { success: false, message: 'Shipment not found' };
@@ -820,10 +930,28 @@ export const simulateSensorStream = async (id, { fault = false, hours = 36 } = {
   return { success: true, assessment };
 };
 
-export const fetchCustodyTrail = async (id, anchor = null) => cryo.custodyTrail(id, anchor);
+export const fetchCustodyTrail = async (id, anchor = null) => {
+  if (getAuthToken()) {
+    try {
+      const qs = anchor ? `?anchor=${encodeURIComponent(anchor)}` : '';
+      const res = await apiRequest(`/custody/${encodeURIComponent(id)}/verify${qs}`);
+      if (res && res.verification) return res;
+    } catch {
+      // Fallback to local custody trail
+    }
+  }
+  return cryo.custodyTrail(id, anchor);
+};
 
-// Public truth trail: identities are left out. In this standalone build the data lives in this browser only.
+// Public truth trail: identities are left out. Uses live backend when available, otherwise browser demo store.
 export const fetchPublicTrail = async (id, head = null) => {
+  try {
+    const qs = head ? `?head=${encodeURIComponent(head)}` : '';
+    const res = await apiRequest(`/custody/${encodeURIComponent(id)}${qs}`, { auth: false });
+    if (res && res.verification) return res;
+  } catch {
+    // Fallback to local public trail
+  }
   const s = findShipment(id);
   if (!s) return null;
   const trail = await cryo.custodyTrail(s.shipmentId, head);
@@ -845,7 +973,7 @@ export const hasTamperDemo = (id) => cryo.hasTamperBackup(id);
 // ── E-Nose Electronic Nose Gas Freshness AI Evaluation ─────────────────────
 export const scanEnose = async (payload) => {
   try {
-    const res = await fetch('http://localhost:5000/api/sensor/enose-scan', {
+    const res = await fetch(`${getApiBaseUrl()}/sensor/enose-scan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -1084,7 +1212,7 @@ export const recordNotification = (notification) => {
   window.dispatchEvent(new Event('storage'));
 
   try {
-    fetch('http://localhost:5000/api/alert/send-email', {
+    fetch(`${getApiBaseUrl()}/alert/send-email`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(notification)
