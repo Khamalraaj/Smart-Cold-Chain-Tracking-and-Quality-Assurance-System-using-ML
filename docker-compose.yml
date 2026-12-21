@@ -1,0 +1,40 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: "5000"
+      MONGO_URI: mongodb://mongo:27017/chainproof
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      DEVICE_KEY: ${DEVICE_KEY:-demo-device-key}
+      SENSOR_MODE: ${SENSOR_MODE:-simulate}
+      CRYOSYNC_RISK_THRESHOLD: "0.70"
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
+      PYTHON_BIN: python3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo_data:

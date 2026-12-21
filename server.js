@@ -8,6 +8,9 @@ const mlWorker = require('./utils/mlWorker');
 
 dotenv.config();
 
+if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {
+  console.warn('⚠️ JWT_SECRET is not set in production. Set a strong secret in your environment variables.');
+}
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'cryosync-demo-secret';
 process.env.PUBLIC_URL = process.env.PUBLIC_URL || 'http://localhost:5173';
 

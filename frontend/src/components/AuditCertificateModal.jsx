@@ -6,6 +6,8 @@ import { fetchCustodyTrail } from '../api/api';
 export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
   const [chainHead, setChainHead] = useState(null);
   const [chainEvents, setChainEvents] = useState(0);
+  const [chainValid, setChainValid] = useState(null);
+  const [chainBrokenAt, setChainBrokenAt] = useState(null);
   const [qrUrl, setQrUrl] = useState('');
 
   const shipmentId = shipment?.shipmentId || '';
@@ -18,9 +20,13 @@ export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
         const trail = await fetchCustodyTrail(shipmentId);
         const head = trail?.verification?.head || null;
         const count = trail?.events?.length || 0;
+        const valid = count > 0 ? Boolean(trail?.verification?.valid) : null;
+        const brokenAt = trail?.verification?.brokenAt ?? null;
         if (!cancelled) {
           setChainHead(head);
           setChainEvents(count);
+          setChainValid(valid);
+          setChainBrokenAt(brokenAt);
         }
         const anchorParam = head ? `?head=${head.slice(0, 16)}` : '';
         const verifyUrl = `${window.location.origin}/trail/${encodeURIComponent(shipmentId)}${anchorParam}`;
@@ -30,6 +36,8 @@ export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
         if (!cancelled) {
           setChainHead(null);
           setChainEvents(0);
+          setChainValid(null);
+          setChainBrokenAt(null);
           setQrUrl('');
         }
       }
@@ -82,8 +90,20 @@ export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
       >
         {/* Print / Close Toolbar (hidden during print) */}
         <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '14px' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#15803d', fontWeight: 800, fontSize: '0.8rem' }}>
-            <FileCheck size={16} /> Certified Cold-Chain Audit Export
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#15803d', fontWeight: 800, fontSize: '0.8rem' }}>
+              <FileCheck size={16} /> Certified Cold-Chain Audit Export
+            </div>
+            {chainValid === true && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 10px', borderRadius: '999px', background: '#dcfce7', color: '#166534', border: '1px solid #86efac', fontSize: '0.7rem', fontWeight: 800 }}>
+                <ShieldCheck size={12} /> CHAIN VERIFIED
+              </span>
+            )}
+            {chainValid === false && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 10px', borderRadius: '999px', background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5', fontSize: '0.7rem', fontWeight: 800 }}>
+                <AlertCircle size={12} /> TAMPERED{chainBrokenAt !== null ? ` AT #${chainBrokenAt}` : ''}
+              </span>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button

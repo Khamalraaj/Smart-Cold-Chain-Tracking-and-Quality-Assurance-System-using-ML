@@ -8,6 +8,7 @@
 
 **Real-time thermal risk monitoring • ML spoilage prediction • E-Nose gas scanning • SHA-256 tamper-evident custody chain • Interactive 3D diorama**
 
+[![CI](https://github.com/Khamalraaj/Smart-Cold-Chain-Tracking-and-Quality-Assurance-System-using-ML/actions/workflows/ci.yml/badge.svg)](https://github.com/Khamalraaj/Smart-Cold-Chain-Tracking-and-Quality-Assurance-System-using-ML/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-8.0-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
@@ -283,6 +284,14 @@ Send a realistic stream of temperature/humidity readings (with `--fault` to trig
 
 ```bash
 node scripts/send-readings.js SHP-XXXX --fault --key <DEVICE_KEY>
+```
+
+### 6. One-Command Docker Compose (Optional)
+
+Run MongoDB, the Express backend (`:5000`), and the built React frontend (`:5173`) together:
+
+```bash
+docker compose up --build
 ```
 
 ---
