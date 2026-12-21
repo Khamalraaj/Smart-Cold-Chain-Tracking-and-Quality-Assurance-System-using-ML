@@ -17,7 +17,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-0.186-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-[Features](#-key-features) • [Screenshots](#-visual-preview--screenshots) • [Architecture](#-system-architecture) • [Quick Start](#-quick-start) • [ML Performance](#-ml-model-performance) • [API](#-api-overview) • [Tests](#-running-tests)
+[Features](#-key-features) • [Screenshots](#-in-app-screenshots--end-to-end-workflow) • [Demo Data](#-demo-accounts--sample-test-data) • [Architecture](#-system-architecture) • [Quick Start](#-quick-start) • [ML Performance](#-ml-model-performance) • [API](#-api-overview) • [Tests](#-running-tests)
 
 </div>
 
@@ -47,36 +47,143 @@ This version implements the design from *CryoSync: a lightweight smart cold chai
 
 ---
 
-## 🖼️ Visual Preview & Screenshots
+## 🖼️ In-App Screenshots & End-to-End Workflow
+
+Every image below is captured directly from the live running CryoSync app using sample shipment data (`SHP-MLK-1042`, `SHP-STR-5519`, `SHP-REP-8941`).
+
+### 1. Landing Page & Role-Based Login
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/cold-chain-loading.jpg" alt="Cold chain loading scene" width="100%" />
-      <br /><sub><b>Origin Loading</b> — Farm-to-reefer transition frame from the 3D scroll sequence</sub>
+      <img src="docs/screenshots/01-home.png" alt="CryoSync Landing Page" width="100%" />
+      <br /><sub><b>Landing Page (<code>/</code>)</b> — Editorial overview, platform capabilities & interactive 3D diorama</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/reefer-interior.jpg" alt="Refrigerated truck interior" width="100%" />
-      <br /><sub><b>Active Cold Storage</b> — Temperature-controlled transit interior</sub>
+      <img src="docs/screenshots/02-login.png" alt="Role-Based Login Screen" width="100%" />
+      <br /><sub><b>Role-Based Login (<code>/login</code>)</b> — Manager & Consumer switcher, guest access & quick QR scan</sub>
     </td>
   </tr>
 </table>
 
-### Capturing Live App Screenshots
+### 2. Order Creation, Processing & In-Between Handoffs
 
-Want to add live dashboard, truth-trail, and 3D diorama screenshots to this README?
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/03-create-shipment.png" alt="Create Cold Chain Consignment" width="100%" />
+      <br /><sub><b>Create Shipment (<code>/create</code>)</b> — Product kinetic baseline (Q₁₀), origin/destination & reefer config</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/04-manager-signoff.png" alt="Manager Sign-off Queue" width="100%" />
+      <br /><sub><b>Manager Sign-off (<code>/signoff</code>)</b> — Pending initial approval & in-transit handoff queue</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/05-mediator-handoff.png" alt="Mediator Log Handoff" width="100%" />
+      <br /><sub><b>Mediator Handoff (<code>/handoff</code>)</b> — QR scan / ID lookup & physical custody transfer</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/06-manager-dashboard.png" alt="Manager AI Logistics Command Center" width="100%" />
+      <br /><sub><b>Manager Dashboard (<code>/dashboard</code>)</b> — Live fleet map, checkpoints, active & delivered orders</sub>
+    </td>
+  </tr>
+</table>
 
-1. Start the app locally (see [Quick Start](#-quick-start)) and open `http://localhost:5173`.
-2. Capture screenshots of the key views:
-   - `docs/screenshots/home.png` — Landing page (`/`)
-   - `docs/screenshots/dashboard.png` — Live route map & CryoSync risk panel (`/dashboard`)
-   - `docs/screenshots/shipment-details.png` — Shipment details, E-Nose scan & custody chain (`/shipment/:id`)
-   - `docs/screenshots/truth-trail.png` — Consumer QR truth trail (`/trail/:id`)
-   - `docs/screenshots/about-3d.png` — Interactive 3D floating island diorama (`/about`)
-3. Save them under `docs/screenshots/` and reference them with standard Markdown:
-   ```markdown
-   ![CryoSync Dashboard](docs/screenshots/dashboard.png)
-   ```
+### 3. ML Risk Prediction, E-Nose AI Scan & Custody Integrity
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/07-shipment-ml-risk.png" alt="CryoSync ML Risk Assessment" width="100%" />
+      <br /><sub><b>ML Risk Assessment (<code>/shipment/:id</code>)</b> — Spoilage risk (40%), remaining shelf life (10.2 d), degree-hours (40.53) & excursion chart</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/08-enose-ai-scan.png" alt="E-Nose Gas Freshness AI Scanner" width="100%" />
+      <br /><sub><b>E-Nose AI Scan (<code>/shipment/:id</code>)</b> — MQ-3/MQ-135 gas array returning real Python ML verdict (<b>SPOILED · 99.2%</b>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/09-custody-chain.png" alt="Custody Chain & Truth Trail" width="100%" />
+      <br /><sub><b>Custody Chain & Handoff Trail</b> — External anchor verification, tamper demo & locked checkpoint logs</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/10-audit-certificate.png" alt="HACCP Cold-Chain Integrity Audit Certificate" width="100%" />
+      <br /><sub><b>HACCP Audit Certificate</b> — FSMA 204 / Codex compliance certificate with SHA-256 genesis hash & QR code</sub>
+    </td>
+  </tr>
+</table>
+
+### 4. Consumer Live Tracking & Public QR Truth Trail
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/11-consumer-tracking.png" alt="Consumer Live Tracking Portal" width="100%" />
+      <br /><sub><b>Consumer Tracking Portal (<code>/search</code>)</b> — Live route map, HUD telemetry card (Temp, RH, ML Risk, E-Nose) & HACCP button</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/12-truth-trail.png" alt="Public Consumer QR Truth Trail" width="100%" />
+      <br /><sub><b>Public QR Truth Trail (<code>/trail/:id</code>)</b> — No-login consumer view showing thermal exposure summary & anchor check</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🧪 Demo Accounts & Sample Test Data
+
+### Demo Login Credentials
+
+| Role | Email / Username | Password | Redirects To |
+| :--- | :--- | :--- | :--- |
+| **Manager** | `manager@test.com` | `password123` | `/dashboard` |
+| **Mediator** | `mediator@test.com` | `password123` | `/handoff` |
+| **Consumer** | `consumer@test.com` *(or 1-click Guest)* | `password123` | `/search` |
+
+### Sample Consignment Input (Create Shipment `/create`)
+
+| Field | Sample Value |
+| :--- | :--- |
+| **Product Class** | `Dairy Consignments` (`Q₁₀ = 2.5`, 12d nominal @ 4°C) or `Leafy Greens` (`Q₁₀ = 3.0`, 7d) |
+| **Goods Type** | `Pasteurized Whole Milk` |
+| **Producer / Consignor** | `Nilgiri Heritage Dairy` |
+| **Origin → Destination** | `Coimbatore` → `Chennai` |
+| **Initial Temp / Threshold** | `3.9 °C` / `6.0 °C` |
+| **Initial Humidity** | `82 %` |
+| **Batch / Reefer / Logger** | `ND-2026-MK-118` / `REEFER-TN38-12` / `CRYO-IOT-2207` |
+
+### Sample E-Nose MQ Sensor Test Presets (`EnoseScanPanel.jsx`)
+
+| Preset Scenario | MQ2 | MQ3 (Alcohol) | MQ4 | MQ5 | MQ6 | MQ7 | MQ8 | MQ9 | MQ135 (VOC) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Fresh Banana (Day 1)** | 58 | 102 | 80 | 32 | 68 | 43 | 91 | 62 | 530 |
+| **Ripe Banana (Day 3)** | 71 | 256 | 102 | 81 | 90 | 59 | 213 | 94 | 794 |
+| **Rotten Banana (Day 5)** | 80 | 380 | 128 | 223 | 89 | 68 | 333 | 78 | 1153 |
+| **Fresh Tomato (Day 1)** | 62 | 121 | 76 | 25 | 71 | 50 | 107 | 68 | 677 |
+| **Spoiled Tomato (Day 5)** | 93 | 552 | 88 | 224 | 136 | 87 | 373 | 84 | 1655 |
+| **Fresh Strawberry (Day 1)** | 55 | 102 | 70 | 17 | 65 | 43 | 85 | 63 | 626 |
+| **Spoiled Strawberry (Day 5)** | 220 | 828 | 102 | 708 | 519 | 182 | 1013 | 420 | 2823 |
+
+### Sample Sensor Stream API Payload (`POST /api/sensor/:id/readings`)
+
+```json
+{
+  "readings": [
+    { "ts": "2026-12-21T10:00:00Z", "temperature": 3.8, "humidity": 84, "lat": 13.0827, "lng": 80.2707 },
+    { "ts": "2026-12-21T10:10:00Z", "temperature": 4.1, "humidity": 85, "lat": 13.0400, "lng": 80.1200 },
+    { "ts": "2026-12-21T10:20:00Z", "temperature": 9.8, "humidity": 89, "lat": 12.9165, "lng": 79.1325 }
+  ]
+}
+```
+
+Include header `x-device-key: <DEVICE_KEY>` (or a manager/mediator Bearer token). Or trigger a full 36-hour fault stream via CLI:
+
+```bash
+node scripts/send-readings.js SHP-MLK-1042 --fault --key demo-device-key
+```
 
 ---
 

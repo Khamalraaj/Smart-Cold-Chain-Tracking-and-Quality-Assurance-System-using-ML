@@ -28,7 +28,7 @@
     "name": "Quality Consumer",
     "username": "consumer",
     "email": "consumer@test.com",
-    "password": "/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
+    "password": "$2a$10$3/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
     "role": "consumer"
   },
   {
@@ -36,7 +36,7 @@
     "name": "Customer / Buyer",
     "username": "customer",
     "email": "customer@test.com",
-    "password": "/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
+    "password": "$2a$10$3/sCvArh.E5TErsX/l7SkeTDLmoWFppxE0Lm4QLBG7uL7RTkvDWje",
     "role": "consumer"
   }
 ]
