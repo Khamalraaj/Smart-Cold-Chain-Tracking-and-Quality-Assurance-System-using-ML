@@ -1,7 +1,42 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { ShieldCheck, Printer, X, Download, QrCode, FileCheck, CheckCircle2, Thermometer, Wind, AlertCircle } from 'lucide-react';
+import { fetchCustodyTrail } from '../api/api';
 
 export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
+  const [chainHead, setChainHead] = useState(null);
+  const [chainEvents, setChainEvents] = useState(0);
+  const [qrUrl, setQrUrl] = useState('');
+
+  const shipmentId = shipment?.shipmentId || '';
+
+  useEffect(() => {
+    if (!isOpen || !shipmentId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const trail = await fetchCustodyTrail(shipmentId);
+        const head = trail?.verification?.head || null;
+        const count = trail?.events?.length || 0;
+        if (!cancelled) {
+          setChainHead(head);
+          setChainEvents(count);
+        }
+        const anchorParam = head ? `?head=${head.slice(0, 16)}` : '';
+        const verifyUrl = `${window.location.origin}/trail/${encodeURIComponent(shipmentId)}${anchorParam}`;
+        const dataUrl = await QRCode.toDataURL(verifyUrl, { width: 128, margin: 1 });
+        if (!cancelled) setQrUrl(dataUrl);
+      } catch {
+        if (!cancelled) {
+          setChainHead(null);
+          setChainEvents(0);
+          setQrUrl('');
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isOpen, shipmentId]);
+
   if (!isOpen || !shipment) return null;
 
   const currentTemp = shipment.currentTemperature ? shipment.currentTemperature.toFixed(1) : (shipment.currentTemp || '4.2');
@@ -9,7 +44,7 @@ export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
   const isDiverted = !!shipment.isRerouted || !!shipment.diverted;
   const events = shipment.events || [];
   const certId = `HACCP-CC-${(shipment.shipmentId || 'SHP').replace(/[^a-zA-Z0-9]/g, '')}-${Date.now().toString(36).toUpperCase()}`;
-  const sha256Genesis = shipment.rerouteDetails?.reallocationProofHash || '0x9f8a42bc71e8432a6119842c9dae13b8291f034a781b490d165';
+  const sha256Head = chainHead || shipment.rerouteDetails?.reallocationProofHash || 'No custody events sealed yet — run a sensor stream or handoff to anchor.';
 
   const handlePrint = () => {
     window.print();
@@ -188,9 +223,9 @@ export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
           {/* Cryptographic Signatures & Hash Anchor */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: '16px', alignItems: 'center', borderTop: '2px solid #0f172a', paddingTop: '16px' }}>
             <div style={{ fontSize: '0.74rem' }}>
-              <div style={{ marginBottom: '4px' }}><strong>Cryptographic Genesis Hash (SHA-256):</strong></div>
+              <div style={{ marginBottom: '4px' }}><strong>{chainHead ? `Custody Chain Head Hash (SHA-256 · ${chainEvents} event${chainEvents === 1 ? '' : 's'}):` : 'Cryptographic Hash Anchor (SHA-256):'}</strong></div>
               <div style={{ fontFamily: 'monospace', color: '#475569', wordBreak: 'break-all', fontSize: '0.68rem', background: '#f8fafc', padding: '6px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
-                {sha256Genesis}
+                {sha256Head}
               </div>
               <div style={{ marginTop: '8px', color: '#64748b' }}>
                 Authorized Quality Assurance Officer: <strong>Dr. K. Ramanathan, Lead Food Safety Auditor (HACCP Cert #88219)</strong>
@@ -198,7 +233,11 @@ export default function AuditCertificateModal({ isOpen, onClose, shipment }) {
             </div>
 
             <div style={{ textAlign: 'center', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px', background: '#f8fafc' }}>
-              <QrCode size={64} style={{ margin: '0 auto', display: 'block' }} />
+              {qrUrl ? (
+                <img src={qrUrl} alt={`Truth Trail QR for ${shipment.shipmentId}`} style={{ width: '80px', height: '80px', margin: '0 auto', display: 'block' }} />
+              ) : (
+                <QrCode size={64} style={{ margin: '0 auto', display: 'block' }} />
+              )}
               <div style={{ fontSize: '0.62rem', fontWeight: 800, marginTop: '4px', color: '#0f172a' }}>CRYOSYNC VERIFIED</div>
             </div>
           </div>

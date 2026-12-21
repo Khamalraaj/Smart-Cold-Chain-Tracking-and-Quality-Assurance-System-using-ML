@@ -809,6 +809,75 @@ export default function Dashboard() {
             <h3 style={{ marginBottom: '0px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
               <Navigation size={18} /> Active Fleet
             </h3>
+            {shipments.filter(s => !s.isDelivered).length === 0 && (
+              <div className="glass-card" style={{ padding: '16px', textAlign: 'center', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+                <p style={{ margin: '0 0 10px 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  No active shipments in this browser session yet.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ fontSize: '0.8rem', padding: '7px 14px' }}
+                  onClick={() => {
+                    const now = Date.now();
+                    const sample = [
+                      {
+                        _id: 'demo_milk',
+                        shipmentId: 'SHP-MLK-1042',
+                        producerName: 'Nilgiri Heritage Dairy',
+                        goodsType: 'Pasteurized Whole Milk',
+                        productClass: 'dairy',
+                        origin: 'Coimbatore',
+                        destination: 'Chennai',
+                        originCoords: { lat: 11.0168, lng: 76.9558 },
+                        destCoords: { lat: 13.0827, lng: 80.2707 },
+                        currentLocation: { lat: 11.6643, lng: 78.1460 },
+                        currentTemperature: 3.8,
+                        currentHumidity: 82,
+                        temperatureThreshold: 6.0,
+                        status: 'green',
+                        shelfLifeDays: 11.4,
+                        spoilageConfidence: 8,
+                        riskScore: 0.08,
+                        createdAt: now - 120000,
+                        isApproved: true,
+                        isDispatched: true,
+                        isDelivered: false
+                      },
+                      {
+                        _id: 'demo_spinach',
+                        shipmentId: 'SHP-SPN-2048',
+                        producerName: 'GreenValley Fresh Farms',
+                        goodsType: 'Organic Spinach',
+                        productClass: 'leafy_greens',
+                        origin: 'Chennai',
+                        destination: 'Bangalore',
+                        originCoords: { lat: 13.0827, lng: 80.2707 },
+                        destCoords: { lat: 12.9716, lng: 77.5946 },
+                        currentLocation: { lat: 12.9165, lng: 79.1325 },
+                        currentTemperature: 9.2,
+                        currentHumidity: 89,
+                        temperatureThreshold: 6.0,
+                        status: 'red',
+                        shelfLifeDays: 2.3,
+                        spoilageConfidence: 86,
+                        riskScore: 0.86,
+                        hasExcursion: true,
+                        excursionStop: 2,
+                        createdAt: now - 180000,
+                        isApproved: true,
+                        isDispatched: true,
+                        isDelivered: false
+                      }
+                    ];
+                    localStorage.setItem('cp_shipments', JSON.stringify(sample));
+                    load();
+                  }}
+                >
+                  Load Sample Demo Fleet
+                </button>
+              </div>
+            )}
             {shipments.filter(s => !s.isDelivered).map((s, idx) => {
               const elapsed = currentTime - s.createdAt;
               const duration = 60000;

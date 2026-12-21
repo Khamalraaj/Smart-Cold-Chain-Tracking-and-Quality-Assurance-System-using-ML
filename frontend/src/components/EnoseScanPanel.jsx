@@ -37,6 +37,26 @@ const PRESET_SAMPLES = {
     label: '🍓 Spoiled Strawberry (Day 5 - Off-Gas)',
     fruit: 'strawberry',
     readings: { MQ2: 220, MQ3: 828, MQ4: 102, MQ5: 708, MQ6: 519, MQ7: 182, MQ8: 1013, MQ9: 420, MQ135: 2823 }
+  },
+  grape_fresh: {
+    label: '🍇 Fresh Grape (Day 1)',
+    fruit: 'grape',
+    readings: { MQ2: 53, MQ3: 108, MQ4: 71, MQ5: 16, MQ6: 64, MQ7: 42, MQ8: 81, MQ9: 61, MQ135: 624 }
+  },
+  grape_spoiled: {
+    label: '🍇 Spoiled Grape (Day 5 - Fermenting)',
+    fruit: 'grape',
+    readings: { MQ2: 78, MQ3: 518, MQ4: 81, MQ5: 193, MQ6: 118, MQ7: 89, MQ8: 374, MQ9: 75, MQ135: 1517 }
+  },
+  blueberry_fresh: {
+    label: '🫐 Fresh Blueberry (Day 1)',
+    fruit: 'blueberry',
+    readings: { MQ2: 52, MQ3: 90, MQ4: 68, MQ5: 16, MQ6: 63, MQ7: 42, MQ8: 76, MQ9: 60, MQ135: 566 }
+  },
+  blueberry_spoiled: {
+    label: '🫐 Spoiled Blueberry (Day 5 - Off-Gas)',
+    fruit: 'blueberry',
+    readings: { MQ2: 58, MQ3: 272, MQ4: 74, MQ5: 84, MQ6: 73, MQ7: 52, MQ8: 171, MQ9: 63, MQ135: 975 }
   }
 };
 

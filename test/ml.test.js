@@ -1,6 +1,12 @@
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+
+const venvWin = path.join(__dirname, '..', '..', '.venv', 'Scripts', 'python.exe');
+const venvPosix = path.join(__dirname, '..', '..', '.venv', 'bin', 'python');
+const defaultPython = fs.existsSync(venvWin) ? venvWin : (fs.existsSync(venvPosix) ? venvPosix : 'python3');
+if (!process.env.PYTHON_BIN) process.env.PYTHON_BIN = defaultPython;
 
 process.env.CRYOSYNC_MODEL_PATH = path.join(os.tmpdir(), `cryosync-test-model-${process.pid}.joblib`);
 process.env.CRYOSYNC_ML_SHIPMENTS = '400';
@@ -12,7 +18,7 @@ const core = require('../shared/cryosyncCore');
 const mlWorker = require('../utils/mlWorker');
 const models = require('./helpers/fakeModels');
 
-const probe = spawnSync(process.env.PYTHON_BIN || 'python3', ['-c', 'import sklearn, pandas, joblib, numpy'], { encoding: 'utf8' });
+const probe = spawnSync(process.env.PYTHON_BIN, ['-c', 'import sklearn, joblib, numpy'], { encoding: 'utf8' });
 const hasPython = probe.status === 0;
 
 test.after(() => mlWorker.shutdown());
