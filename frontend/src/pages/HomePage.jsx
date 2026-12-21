@@ -5,8 +5,6 @@ import { useAuth } from '../context/AuthContext';
 import IslandDiorama from '../components/IslandDiorama';
 import './HomePage.css';
 
-const heroVideo = new URL('../../../Home page.mp4', import.meta.url).href;
-
 const navItems = [
   { label: 'Home', href: '/home' },
   { label: 'About', href: '/about' },
@@ -275,7 +273,6 @@ export default function HomePage() {
           <div className="hp-video-frame">
             <video autoPlay muted loop playsInline preload="metadata" aria-label="CryoSync cold-chain overview video">
               <source src="/home-bg.mp4" type="video/mp4" />
-              <source src={heroVideo} type="video/mp4" />
             </video>
           </div>
         </section>

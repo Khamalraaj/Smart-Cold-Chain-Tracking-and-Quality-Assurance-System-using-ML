@@ -222,7 +222,7 @@ Copy `.env.example` to `.env` in the repository root. **Never commit `.env`.**
 
 ## 📊 ML Model Performance
 
-Recorded in `ml/model/cryosync_config.json` (selected config: **Micro** RF + Gradient Boosting ensemble, `scikit-learn==1.6.1`):
+Recorded in `ml/model/config.json` (selected config: **Micro** RF + Gradient Boosting ensemble, `scikit-learn==1.6.1`):
 
 | Evaluation | Metric | Value |
 | :--- | :--- | :--- |
